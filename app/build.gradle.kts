@@ -5,6 +5,24 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Release signing. Values come from keystore.properties at the repo root (local builds,
+// never committed) or from environment variables (CI). Without them, release builds are
+// left unsigned so the project still builds on any machine.
+val signingProps = java.util.Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+fun signingValue(key: String, env: String): String? =
+    signingProps.getProperty(key)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile     = signingValue("storeFile", "SHELFLY_KEYSTORE_PATH")
+val releaseStorePassword = signingValue("storePassword", "SHELFLY_KEYSTORE_PASSWORD")
+val releaseKeyAlias      = signingValue("keyAlias", "SHELFLY_KEY_ALIAS")
+val releaseKeyPassword   = signingValue("keyPassword", "SHELFLY_KEY_PASSWORD")
+val hasReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
+    .all { it != null }
+
 android {
     namespace = "dev.ishubhamsingh.shelfly"
     compileSdk = 37
@@ -13,14 +31,27 @@ android {
         applicationId = "dev.ishubhamsingh.shelfly"
         minSdk = 33
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        // CI passes -PversionCode=<run number> so every uploaded build is unique.
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = (project.findProperty("versionName") as String?) ?: "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile     = rootProject.file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias      = releaseKeyAlias
+                keyPassword   = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

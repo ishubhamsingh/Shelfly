@@ -13,6 +13,9 @@ local.properties
 
 # Keys
 keystore/
+keystore.properties
+*.json.key
+play-service-account*.json
 *.jks
 *.keystore
 
