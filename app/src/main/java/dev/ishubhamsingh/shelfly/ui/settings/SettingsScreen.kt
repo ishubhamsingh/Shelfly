@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
@@ -309,7 +310,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon     = Icons.Filled.Tag,
                     title    = stringResource(R.string.settings_version_title),
-                    subtitle = "1.0 (1)",
+                    subtitle = appVersionLabel(),
                 )
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 SettingsRow(
@@ -325,10 +326,30 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.settings_feedback_subtitle),
                     onClick  = { uriHandler.openUri("https://github.com/ishubhamsingh/Shelfly/issues/new") },
                 )
+                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                val privacyPolicyUrl = stringResource(R.string.privacy_policy_url)
+                SettingsRow(
+                    icon     = Icons.Filled.PrivacyTip,
+                    title    = stringResource(R.string.settings_privacy_title),
+                    subtitle = stringResource(R.string.settings_privacy_subtitle),
+                    onClick  = { uriHandler.openUri(privacyPolicyUrl) },
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+}
+
+/** "versionName (versionCode)" read from the installed package, so CI-set versions show up. */
+@Composable
+private fun appVersionLabel(): String {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            "${info.versionName} (${info.longVersionCode})"
+        }.getOrDefault("")
     }
 }
 
