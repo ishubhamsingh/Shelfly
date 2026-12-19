@@ -46,8 +46,9 @@ class GemmaModelManager @Inject constructor(
             "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm"
         const val MODEL_VERSION = "gemma4-e2b-it-litertlm-v1"
 
-        // The complete model is ~2.6 GB. Any file smaller than 2.5 GB is a
-        // partial or corrupt download — treat it as not-downloaded and delete it.
+        // Fallback for installs that predate MODEL_COMPLETE_BYTES. Not a reliable
+        // completeness check on its own: the current model file is 2,481,831,936 bytes,
+        // below this, so a finished download is recognised by its recorded size instead.
         private const val MIN_MODEL_SIZE_BYTES = 2_500_000_000L
     }
 
@@ -60,10 +61,12 @@ class GemmaModelManager @Inject constructor(
         scope.launch {
             val file  = resolveModelFile()
             val prefs = dataStore.data.first()
+            val completeBytes = prefs[DataStoreKeys.MODEL_COMPLETE_BYTES]
 
             when {
-                // Complete model present
-                file != null && file.exists() && file.length() >= MIN_MODEL_SIZE_BYTES -> {
+                // Complete model present: the size the worker verified, or the legacy threshold
+                file != null && file.exists() &&
+                    (file.length() == completeBytes || file.length() >= MIN_MODEL_SIZE_BYTES) -> {
                     // Clear any stale paused-download keys
                     dataStore.edit { p ->
                         p.remove(DataStoreKeys.PAUSED_DOWNLOADED_BYTES)
@@ -84,7 +87,10 @@ class GemmaModelManager @Inject constructor(
                     } else {
                         // Orphaned partial file (crash / corrupt) — delete it
                         file.delete()
-                        dataStore.edit { p -> p.remove(DataStoreKeys.MODEL_FILE_PATH) }
+                        dataStore.edit { p ->
+                            p.remove(DataStoreKeys.MODEL_FILE_PATH)
+                            p.remove(DataStoreKeys.MODEL_COMPLETE_BYTES)
+                        }
                         _state.value = ModelState.NotDownloaded
                     }
                 }
@@ -195,6 +201,7 @@ class GemmaModelManager @Inject constructor(
             dataStore.edit { prefs ->
                 prefs.remove(DataStoreKeys.MODEL_FILE_PATH)
                 prefs.remove(DataStoreKeys.MODEL_VERSION)
+                prefs.remove(DataStoreKeys.MODEL_COMPLETE_BYTES)
             }
             _state.value = ModelState.NotDownloaded
         }
