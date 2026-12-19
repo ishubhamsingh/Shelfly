@@ -27,5 +27,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # Debug build plus an unsigned release build, so release-only problems show up on PRs.
-      - name: Build
-        run: ./gradlew :app:assembleDebug :app:bundleRelease --stacktrace
+      # Separate invocations: with configuration cache on, kspDebug and kspRelease run in
+      # parallel and both write the same Room schema file (app/schemas), which corrupts it.
+      - name: Build debug
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Build release bundle (unsigned)
+        run: ./gradlew :app:bundleRelease --stacktrace
