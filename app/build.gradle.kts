@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -8,7 +10,7 @@ plugins {
 // Release signing. Values come from keystore.properties at the repo root (local builds,
 // never committed) or from environment variables (CI). Without them, release builds are
 // left unsigned so the project still builds on any machine.
-val signingProps = java.util.Properties().apply {
+val signingProps = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
