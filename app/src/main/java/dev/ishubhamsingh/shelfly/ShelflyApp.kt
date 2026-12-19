@@ -8,6 +8,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import dagger.hilt.android.HiltAndroidApp
 import dev.ishubhamsingh.shelfly.notifications.ExpiryWorker
+import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -24,6 +25,21 @@ class ShelflyApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         scheduleExpiryWorker()
+        clearStaleScanPhotos()
+    }
+
+    /**
+     * Label photos are deleted after each scan, but a photo attached and never sent
+     * (sheet dismissed, app killed) would otherwise sit in the cache. Anything older
+     * than a day can't belong to a scan in progress.
+     */
+    private fun clearStaleScanPhotos() {
+        Thread {
+            val cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
+            File(cacheDir, "camera").listFiles()
+                ?.filter { it.isFile && it.lastModified() < cutoff }
+                ?.forEach { runCatching { it.delete() } }
+        }.start()
     }
 
     private fun scheduleExpiryWorker() {
