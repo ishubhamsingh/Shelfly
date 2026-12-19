@@ -16,7 +16,8 @@ appfunctions          = "1.0.0-rc01"
 mediapipeTasksGenai   = "0.10.27"
 mlkitGenaiPrompt      = "1.0.0-beta4"
 mlkitTextRecognition  = "16.0.1"
-litertlm              = "0.11.0"
+litertlm              = "0.21.0"
+kotlinMetadataJvm     = "2.4.0"
 okhttp                = "4.12.0"
 
 [libraries]
@@ -73,6 +74,7 @@ mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition"
 
 # LiteRT-LM (on-device LLM inference — main agent)
 litertlm-android = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", version.ref = "litertlm" }
+kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlinMetadataJvm" }
 
 # OkHttp (model download)
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }

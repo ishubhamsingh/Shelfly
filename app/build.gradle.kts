@@ -119,6 +119,10 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // LiteRT-LM 0.17+ is built with Kotlin 2.4. Hilt 2.59.2 bundles a kotlin-metadata-jvm
+    // that reads metadata only up to 2.3 and fails in hiltJavaCompile; a newer one fixes it.
+    // Drop this once the Kotlin toolchain or Hilt is upgraded past it.
+    ksp(libs.kotlin.metadata.jvm)
     implementation(libs.hilt.navigation.compose)
     implementation(libs.hilt.work)
     ksp(libs.hilt.work.compiler)
