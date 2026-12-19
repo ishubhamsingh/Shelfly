@@ -177,6 +177,9 @@
     <string name="settings_source_subtitle">Open repository</string>
     <string name="settings_feedback_title">Send feedback</string>
     <string name="settings_feedback_subtitle">Tell us what could be better</string>
+    <string name="settings_privacy_title">Privacy policy</string>
+    <string name="settings_privacy_subtitle">How Shelfly handles your data</string>
+    <string name="privacy_policy_url" translatable="false">https://ishubhamsingh.dev/shelfly/privacy</string>
 
     <!-- Notifications -->
     <string name="notif_channel_name">Expiry alerts</string>
