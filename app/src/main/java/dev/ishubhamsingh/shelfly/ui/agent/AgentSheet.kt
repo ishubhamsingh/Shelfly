@@ -188,8 +188,10 @@ fun AgentSheet(
     }
 
     fun removeImage(index: Int) {
+        val removed = pendingImagePaths.getOrNull(index)
         pendingThumbnails = pendingThumbnails.toMutableList().also { it.removeAt(index) }
         pendingImagePaths = pendingImagePaths.toMutableList().also { it.removeAt(index) }
+        removed?.let { path -> scope.launch(Dispatchers.IO) { runCatching { File(path).delete() } } }
     }
     fun clearImages() { pendingThumbnails = emptyList(); pendingImagePaths = emptyList() }
     fun sendAndClear() {
@@ -234,6 +236,10 @@ fun AgentSheet(
         val batch = uris.take(room)
         scope.launch(Dispatchers.IO) {
             val paths = batch.mapNotNull { runCatching { decodeToCache(it) }.getOrNull() }
+            // The camera writes a full-size JPEG through our FileProvider; once it has
+            // been decoded to the scan PNG, the original is no longer needed.
+            batch.filter { it.authority == "${context.packageName}.fileprovider" }
+                .forEach { runCatching { context.contentResolver.delete(it, null, null) } }
             if (paths.isEmpty()) return@launch
             // Thumbnails are re-derived from the paths by the LaunchedEffect above, so
             // paths remain the single source of truth across Activity recreation.
@@ -249,7 +255,15 @@ fun AgentSheet(
 
     val cameraLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
-    ) { success -> if (success) cameraOutputUri?.let { processUri(it) } }
+    ) { success ->
+        val uri = cameraOutputUri
+        if (success) {
+            uri?.let { processUri(it) }
+        } else if (uri != null) {
+            // Capture was cancelled: drop the empty file the camera was given.
+            scope.launch(Dispatchers.IO) { runCatching { context.contentResolver.delete(uri, null, null) } }
+        }
+    }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()

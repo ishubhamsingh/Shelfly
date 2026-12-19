@@ -9,6 +9,7 @@ import dev.ishubhamsingh.shelfly.agent.AiCoreState
 import dev.ishubhamsingh.shelfly.agent.GemmaAgent
 import dev.ishubhamsingh.shelfly.agent.GemmaModelManager
 import dev.ishubhamsingh.shelfly.agent.ModelState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,7 +19,9 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -145,7 +148,16 @@ class AgentViewModel @Inject constructor(
         }
         _uiState.value = AgentUiState.Loading
         viewModelScope.launch {
-            _uiState.value = resolveTurn(agent.run(input, imagePaths))
+            try {
+                _uiState.value = resolveTurn(agent.run(input, imagePaths))
+            } finally {
+                // The agent reads the photos into memory during run(), so the temp files
+                // are no longer needed. Label photos must not outlive the scan
+                // (constitution I).
+                withContext(Dispatchers.IO) {
+                    imagePaths.forEach { runCatching { File(it).delete() } }
+                }
+            }
         }
     }
 
