@@ -42,13 +42,14 @@ class GemmaModelManager @Inject constructor(
         get() = context.getExternalFilesDir("models")?.absolutePath + "/gemma.litertlm"
 
     companion object {
-        // Pinned to a Hugging Face revision, not `main`. The file on `main` was replaced
-        // on 2026-12-14 with a build that LiteRT-LM 0.11.0 can't load ("Failed to create
-        // engine", tensor_buffer: "Failed to get num packed bytes"). Move this pin only
-        // together with a LiteRT-LM upgrade, after testing on a device.
+        // Pinned to a Hugging Face revision, not `main`: the repo replaces this file in
+        // place, and a new build can need a newer LiteRT-LM than the app ships (that
+        // happened on 2026-12-14). Move this pin only together with a LiteRT-LM upgrade,
+        // after testing both the new file and the previous one on a device, because
+        // existing installs keep the file they already downloaded.
         const val MODEL_DOWNLOAD_URL =
             "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/" +
-                "0cf3bf1bda4b23e529296ca85ea8ba97807e027c/gemma-4-E2B-it.litertlm"
+                "c6a1202a829ddd234650c1adaebfa7215c935c8b/gemma-4-E2B-it.litertlm"
         const val MODEL_VERSION = "gemma4-e2b-it-litertlm-v1"
 
         // Fallback for installs that predate MODEL_COMPLETE_BYTES. Not a reliable
