@@ -2,20 +2,24 @@ name: Release
 
 # Run by hand from the Actions tab (or `gh workflow run release.yml`).
 # Builds a signed app bundle, keeps it as a workflow artifact, and optionally uploads it
-# to a Google Play track. Promoting a build to production stays a manual step in Play Console.
+# to a Google Play track, production included.
 on:
   workflow_dispatch:
     inputs:
       track:
         description: Play track to upload to
         type: choice
-        options: [internal, alpha, beta]
+        options: [internal, alpha, beta, production]
         default: internal
       status:
-        description: Release status (apps that were never published only accept draft)
+        description: Release status (apps that were never published only accept draft; inProgress is a staged rollout)
         type: choice
-        options: [draft, completed]
+        options: [draft, completed, inProgress]
         default: draft
+      user_fraction:
+        description: Share of users for a staged rollout, e.g. 0.2 (only used with inProgress)
+        type: string
+        default: '0.2'
       upload:
         description: Upload to Google Play (turn off for the first release, which must be uploaded by hand)
         type: boolean
@@ -85,6 +89,7 @@ jobs:
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
           tracks: ${{ inputs.track }}
           status: ${{ inputs.status }}
+          userFraction: ${{ inputs.status == 'inProgress' && inputs.user_fraction || '' }}
           # R8 mapping so Play Console shows readable crash stack traces
           mappingFile: app/build/outputs/mapping/release/mapping.txt
 
