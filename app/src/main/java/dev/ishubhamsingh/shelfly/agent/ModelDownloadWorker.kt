@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 @HiltWorker
@@ -68,6 +69,9 @@ class ModelDownloadWorker @AssistedInject constructor(
                 it[DataStoreKeys.MODEL_COMPLETE_BYTES] = destFile.length()
             }
             Result.success()
+        } catch (e: RetryLaterException) {
+            // Size couldn't be checked; keep the file and let WorkManager retry with backoff.
+            Result.retry()
         } catch (e: kotlinx.coroutines.CancellationException) {
             // Worker was cancelled by pause or cancel action. Keep the partial file on
             // disk so a subsequent resume can continue via HTTP Range. Rethrow so
@@ -87,6 +91,22 @@ class ModelDownloadWorker @AssistedInject constructor(
         if (existingBytes > 0) requestBuilder.addHeader("Range", "bytes=$existingBytes-")
 
         val response = downloadClient.newCall(requestBuilder.build()).execute()
+        if (response.code == 416 && existingBytes > 0) {
+            // The Range starts at or past the end of the file, so the local file may
+            // already be complete. The 416 carries no Content-Range, so ask for the size.
+            response.close()
+            val serverBytes = try {
+                downloadClient.newCall(Request.Builder().url(url).head().build())
+                    .execute()
+                    .use { it.header("Content-Length")?.toLongOrNull() }
+            } catch (e: IOException) {
+                // The local file may be a complete model; don't delete it over a network blip
+                throw RetryLaterException("HEAD after HTTP 416 failed", e)
+            }
+            if (serverBytes == existingBytes) return
+            if (serverBytes == null) throw RetryLaterException("HTTP 416 and no Content-Length from HEAD")
+            throw Exception("HTTP 416: local file is $existingBytes bytes, server has $serverBytes")
+        }
         if (!response.isSuccessful && response.code != 206) {
             throw Exception("HTTP ${response.code}")
         }
@@ -222,3 +242,6 @@ class ModelDownloadWorker @AssistedInject constructor(
 }
 
 private fun File.appendingOutputStream() = java.io.FileOutputStream(this, true)
+
+/** A download problem that must not delete the file on disk; the work is retried. */
+private class RetryLaterException(message: String, cause: Throwable? = null) : Exception(message, cause)
