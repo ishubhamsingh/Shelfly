@@ -182,7 +182,7 @@ fun AgentSheet(
     LaunchedEffect(pendingImagePaths) {
         if (pendingThumbnails.size != pendingImagePaths.size) {
             pendingThumbnails = withContext(Dispatchers.IO) {
-                pendingImagePaths.mapNotNull { runCatching { BitmapFactory.decodeFile(it) }.getOrNull() }
+                pendingImagePaths.mapNotNull { runCatching { decodeThumbnail(it) }.getOrNull() }
             }
         }
     }
@@ -1603,3 +1603,20 @@ private fun ItemSummaryRow(item: ItemSummary) {
         }
     }
 }
+
+/**
+ * Decodes a pending photo at preview size only. The chips show small thumbnails, so a
+ * full-resolution decode (several MB per photo) is wasted memory. The scan itself still
+ * reads the full-size file from disk.
+ */
+private fun decodeThumbnail(path: String, maxEdgePx: Int = THUMBNAIL_MAX_EDGE_PX): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path, bounds)
+    val longEdge = maxOf(bounds.outWidth, bounds.outHeight)
+    if (longEdge <= 0) return null
+    var sample = 1
+    while (longEdge / (sample * 2) >= maxEdgePx) sample *= 2
+    return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+}
+
+private const val THUMBNAIL_MAX_EDGE_PX = 256
