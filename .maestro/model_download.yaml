@@ -1,0 +1,19 @@
+# Downloads the on-device model (~2.6 GB) from Settings and waits until it's ready.
+# Skips the download if the model is already there. Takes several minutes.
+appId: ${APP_ID || 'dev.ishubhamsingh.shelfly'}
+tags:
+  - ai
+---
+- runFlow: subflows/launch.yaml
+- runFlow: subflows/open_ai_settings.yaml
+- runFlow:
+    when:
+      notVisible: "Model ready.*"
+    commands:
+      - tapOn: "Download model.*"
+      - tapOn:
+          text: "Download"
+          index: 0
+- extendedWaitUntil:
+    visible: "Model ready.*"
+    timeout: 900000

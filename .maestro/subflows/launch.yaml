@@ -1,0 +1,12 @@
+# Fresh launch; skips onboarding on a first run. Expects APP_ID from the calling flow.
+appId: ${APP_ID || 'dev.ishubhamsingh.shelfly'}
+---
+- launchApp:
+    stopApp: true
+- runFlow:
+    when:
+      visible: "Get started"
+    commands:
+      - tapOn: "Get started"
+      - tapOn: "Skip for now"
+- waitForAnimationToEnd

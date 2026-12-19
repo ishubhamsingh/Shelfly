@@ -1,0 +1,6 @@
+# Maestro workspace config: `maestro test .maestro` runs every flow tagged `smoke`.
+# Long-running flows (model download, on-device AI) are tagged `ai` and run on demand.
+flows:
+  - "*"
+includeTags:
+  - smoke

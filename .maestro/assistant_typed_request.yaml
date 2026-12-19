@@ -1,0 +1,19 @@
+# Sends a typed request to the on-device assistant and checks it proposes an item.
+# Needs the model (run model_download.yaml first). Fails if the assistant can't answer.
+appId: ${APP_ID || 'dev.ishubhamsingh.shelfly'}
+tags:
+  - ai
+---
+- runFlow: subflows/launch.yaml
+- tapOn: "Add item"
+- tapOn: "Ask Shelfly AI"
+- tapOn: "Ask anything…"
+- inputText: ${REQUEST || 'Add a dozen eggs expiring on December 30'}
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "(Here's what I found|Try again)"
+    timeout: 180000
+- assertNotVisible: "Try again"
+- assertVisible: ${EXPECTED_ITEM || 'Eggs'}
+- tapOn: "Add to shelf"
+- assertVisible: "Added ${EXPECTED_ITEM || 'Eggs'} to your shelf."
