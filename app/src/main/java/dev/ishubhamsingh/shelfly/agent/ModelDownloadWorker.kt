@@ -61,7 +61,12 @@ class ModelDownloadWorker @AssistedInject constructor(
 
         return@withContext try {
             downloadWithResume(url, destFile)
-            dataStore.edit { it[DataStoreKeys.MODEL_FILE_PATH] = destFile.absolutePath }
+            // downloadWithResume() has already checked the length against the server's
+            // total, so this size marks the file as a complete model.
+            dataStore.edit {
+                it[DataStoreKeys.MODEL_FILE_PATH]      = destFile.absolutePath
+                it[DataStoreKeys.MODEL_COMPLETE_BYTES] = destFile.length()
+            }
             Result.success()
         } catch (e: kotlinx.coroutines.CancellationException) {
             // Worker was cancelled by pause or cancel action. Keep the partial file on

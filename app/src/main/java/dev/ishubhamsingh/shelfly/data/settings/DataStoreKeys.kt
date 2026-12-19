@@ -16,6 +16,8 @@ object DataStoreKeys {
     val MODEL_FILE_PATH       = stringPreferencesKey("gemma_model_path")
     val MODEL_VERSION         = stringPreferencesKey("gemma_model_version")
     val MODEL_DOWNLOAD_URL    = stringPreferencesKey("gemma_download_url")
+    // Size in bytes of the last download the worker verified as complete
+    val MODEL_COMPLETE_BYTES  = longPreferencesKey("gemma_model_complete_bytes")
 
     // Paused download — persisted so the progress bar survives process death
     val PAUSED_DOWNLOADED_BYTES = longPreferencesKey("gemma_paused_downloaded")
