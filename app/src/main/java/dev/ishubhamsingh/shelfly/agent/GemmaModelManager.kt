@@ -84,6 +84,15 @@ class GemmaModelManager @Inject constructor(
                             downloadedBytes = pausedDownloaded,
                             totalBytes      = pausedTotal ?: 0L,
                         )
+                    } else if (isDownloadActive()) {
+                        // The worker is still writing this file, for example after the
+                        // process restarted mid-download. Keep it; observeDownloadWorker()
+                        // reports progress once the worker runs again.
+                        _state.update { current ->
+                            if (current is ModelState.NotDownloaded)
+                                ModelState.Downloading(0f, file.length(), 0L)
+                            else current
+                        }
                     } else {
                         // Orphaned partial file (crash / corrupt) — delete it
                         file.delete()
@@ -175,23 +184,41 @@ class GemmaModelManager @Inject constructor(
         // Clear paused keys and re-enqueue with REPLACE so any lingering cancelled
         // work record doesn't block the new request via KEEP policy
         scope.launch {
-            dataStore.edit { prefs ->
-                prefs.remove(DataStoreKeys.PAUSED_DOWNLOADED_BYTES)
-                prefs.remove(DataStoreKeys.PAUSED_TOTAL_BYTES)
+            val storedUrl = dataStore.data.first()[DataStoreKeys.MODEL_DOWNLOAD_URL]
+            if (storedUrl != MODEL_DOWNLOAD_URL) {
+                // The partial file came from another model URL (the app was updated to a
+                // new model while paused). Appending the new file to it would give a
+                // corrupt model of the right size, so start this download over.
+                resolveModelFile()?.takeIf { it.exists() }?.delete()
+                _state.update { current ->
+                    if (current is ModelState.Downloading) ModelState.Downloading(0f, 0L, 0L)
+                    else current
+                }
             }
-        }
-        val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
-            .setConstraints(
-                Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .build()
+            dataStore.edit { prefs ->
+                prefs[DataStoreKeys.MODEL_DOWNLOAD_URL] = MODEL_DOWNLOAD_URL
+                // If pauseDownload() ran meanwhile it has already set Paused and its own
+                // edit (queued after this one) writes the paused keys, so leave them alone.
+                if (_state.value is ModelState.Downloading) {
+                    prefs.remove(DataStoreKeys.PAUSED_DOWNLOADED_BYTES)
+                    prefs.remove(DataStoreKeys.PAUSED_TOTAL_BYTES)
+                }
+            }
+            // Paused or cancelled again while the prefs were being updated
+            if (_state.value !is ModelState.Downloading) return@launch
+            val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .build()
+                )
+                .build()
+            workManager.enqueueUniqueWork(
+                ModelDownloadWorker.WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                request,
             )
-            .build()
-        workManager.enqueueUniqueWork(
-            ModelDownloadWorker.WORK_NAME,
-            ExistingWorkPolicy.REPLACE,
-            request,
-        )
+        }
     }
 
     fun delete() {
@@ -248,6 +275,11 @@ class GemmaModelManager @Inject constructor(
             }
             .launchIn(scope)
     }
+
+    /** True while a model download is enqueued or running (not yet finished). */
+    private suspend fun isDownloadActive(): Boolean =
+        workManager.getWorkInfosForUniqueWorkFlow(ModelDownloadWorker.WORK_NAME).first()
+            .any { !it.state.isFinished }
 
     private suspend fun resolveModelFile(): File? {
         val storedPath = dataStore.data.first()[DataStoreKeys.MODEL_FILE_PATH]
