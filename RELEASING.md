@@ -18,14 +18,13 @@ passwords in your password manager. Never commit them (`*.jks` and `keystore.pro
 
 ## 2. Local release builds (optional)
 
-Create `keystore.properties` in the repo root:
+Copy the template and fill in your values:
 
-```properties
-storeFile=/absolute/path/to/shelfly-upload.jks
-storePassword=...
-keyAlias=shelfly-upload
-keyPassword=...
+```bash
+cp keystore.properties.example keystore.properties
 ```
+
+Recent `keytool` versions use the keystore password for the key as well, so `keyPassword` is usually the same as `storePassword`.
 
 Then `./gradlew :app:bundleRelease`. Without this file, release builds are produced unsigned.
 
