@@ -71,7 +71,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shelfly-release-${{ github.run_number }}
-          path: app/build/outputs/bundle/release/app-release.aab
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/mapping/release/mapping.txt
           retention-days: 30
 
       - name: Upload to Google Play
@@ -83,6 +85,8 @@ jobs:
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
           tracks: ${{ inputs.track }}
           status: ${{ inputs.status }}
+          # R8 mapping so Play Console shows readable crash stack traces
+          mappingFile: app/build/outputs/mapping/release/mapping.txt
 
       - name: Remove keystore
         if: always()

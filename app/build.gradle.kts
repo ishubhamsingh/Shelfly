@@ -54,7 +54,10 @@ android {
     buildTypes {
         release {
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
+            // R8 shrinking + obfuscation (Play flags 0% obfuscation). Keep rules live in
+            // proguard-rules.pro; test the AI assistant and label scan on a release build.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
