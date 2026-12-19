@@ -1,0 +1,8 @@
+# Launches the app and checks the home screen renders.
+appId: ${APP_ID || 'dev.ishubhamsingh.shelfly'}
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+- assertVisible: "Shelfly"
+- assertVisible: "Add item"

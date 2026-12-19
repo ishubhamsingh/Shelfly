@@ -1,0 +1,6 @@
+# From the home screen, opens Settings and scrolls to the AI Assistant section.
+appId: ${APP_ID || 'dev.ishubhamsingh.shelfly'}
+---
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Privacy policy"
